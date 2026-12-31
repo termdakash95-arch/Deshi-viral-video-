@@ -1,0 +1,13 @@
+import crypto from "node:crypto";
+
+export function verify(initData) {
+  if (!initData) return null;
+  const p = new URLSearchParams(initData);
+  const hash = p.get("hash");
+  p.delete("hash");
+  const text = [...p.entries()].map(([k, v]) => k + "=" + v).sort().join("\n");
+  const secret = crypto.createHmac("sha256", "WebAppData").update(process.env.BOT_TOKEN).digest();
+  const h = crypto.createHmac("sha256", secret).update(text).digest("hex");
+  if (h !== hash) return null;
+  return JSON.parse(p.get("user"));
+}
