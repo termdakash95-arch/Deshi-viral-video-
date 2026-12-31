@@ -11,7 +11,6 @@
     .coin { background:#f59e0b; color:#000; padding:6px 12px; border-radius:20px; font-weight:bold; }
     .card { background:#1e293b; border-radius:12px; padding:12px; margin-top:12px; }
     button { background:#f97316; color:#fff; border:0; padding:10px 14px; border-radius:8px; margin-top:8px; }
-    .ad { background:#15803d; width:100%; }
   </style>
 </head>
 <body>
@@ -19,39 +18,44 @@
     <h2>DESHI MOVIES</h2>
     <div class="coin">Ecoin: <span id="coins">0</span></div>
   </div>
-  <button class="ad" onclick="ad()">Watch ad (+1 Ecoin)</button>
-  <p id="msg" style="color:#fde68a"></p>
-  <div id="list"></div>
+  <div id="list">লোড হচ্ছে...</div>
 
   <script>
     const tg = window.Telegram.WebApp;
-    tg.ready(); tg.expand();
-    let state = { coins: 0, unlocked: [] }, movies = [];
-
-    const call = (action, extra = {}) =>
-      fetch("/.netlify/functions/api", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ initData: tg.initData, action, ...extra })
-      }).then(r => r.json());
-
-    function draw() {
-      document.getElementById("coins").innerText = state.coins;
-      document.getElementById("msg").innerText = state.msg || "";
-      document.getElementById("list").innerHTML = movies.map(m => {
-        const owned = state.unlocked.includes(m.id);
-        const label = owned ? "Send again (free)" : "Unlock";
-        return '<div class="card"><b>' + m.title + '</b><br>' + m.price + ' Ecoin<br>' + '<button onclick="unlock(' + m.id + ')">' + label + '</button></div>';
-      }).join("");
-    }
+    tg.ready();
+    tg.expand();
+    const SERVER = "https://deshi-viral-video.onrender.com";
+    let coins = 0;
+    let movies = [];
 
     async function load() {
-      movies = await fetch("/.netlify/functions/movies").then(r => r.json());
-      state = await call("me");
+      try {
+        const r = await fetch(SERVER + "/movies");
+        movies = await r.json();
+      } catch (e) {
+        document.getElementById("list").innerText = "সার্ভার জাগছে, ১ মিনিট পর আবার খুলুন";
+        return;
+      }
       draw();
     }
-    async function ad() { state = await call("ad"); draw(); }
-    async function unlock(id) { state = await call("unlock", { id: id }); draw(); }
+
+    function draw() {
+      document.getElementById("coins").innerText = coins;
+      if (!movies.length) {
+        document.getElementById("list").innerText = "এখনো কোনো মুভি নেই";
+        return;
+      }
+      document.getElementById("list").innerHTML = movies.map(m =>
+        `<div class="card"><b>${m.name}</b><br>${m.price} Ecoin<br>
+         <button onclick="unlock(${m.id})">আনলক করুন</button></div>`
+      ).join("");
+    }
+
+    function unlock(id) {
+      const m = movies.find(x => x.id === id);
+      if (coins < m.price) { alert("কয়েন কম"); return; }
+      alert("ভিডিও পাঠানোর অংশ পরের ধাপে হবে");
+    }
 
     load();
   </script>
